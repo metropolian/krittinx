@@ -1,8 +1,17 @@
+/**
+ * ContentViews — reusable display components for catalog entries.
+ *
+ * Used by collection list pages and single-entry pages:
+ *  - Featured     → featured image (or placeholder)
+ *  - EntryList    → grid/list of entries by collection type
+ *  - EntryArticle → full article layout with sanitized HTML body
+ */
 import { Link } from "@tanstack/react-router";
 import { COLLECTIONS, type Collection, type Entry } from "@/lib/content/types";
 import { sanitizeHtml } from "@/lib/content/sanitize";
 import type { MediaFile } from "@/lib/content/types";
 
+/** Renders a featured image, or a neutral placeholder when media is missing. */
 export function Featured({
   file,
   className,
@@ -18,6 +27,13 @@ export function Featured({
   return <img src={file.url} alt={file.alternativeText || alt} className={className} />;
 }
 
+/**
+ * Collection listing.
+ * Layout adapts by collection:
+ *  - books   → cover grid
+ *  - gallery → image mosaic
+ *  - other   → horizontal rows (thumbnail + title/excerpt)
+ */
 export function EntryList({
   collection,
   entries,
@@ -77,6 +93,10 @@ export function EntryList({
   );
 }
 
+/**
+ * Single entry detail view: category label, title, meta, lead image, HTML body.
+ * HTML is sanitized before inject to allow safe rich content from the studio.
+ */
 export function EntryArticle({
   entry,
   featured,
