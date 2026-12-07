@@ -1,8 +1,13 @@
+/**
+ * Homepage (`/`)
+ * Full-bleed hero slider embeds logo + company title (not a separate brand strip).
+ */
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SiteChrome } from "@/components/SiteChrome";
 import { useCatalog } from "@/lib/content/use-catalog";
 import { entriesIn, mediaOf } from "@/lib/content/store";
+import { AUTHOR } from "@/lib/content/seed";
 
 export const Route = createFileRoute("/")({ component: Home });
 
@@ -89,6 +94,17 @@ function Home() {
         })}
 
         <div className="k-hero-copy container">
+          {/* Logo + company titles inside the slider */}
+          <div className="k-hero-brand">
+            <Link to="/" className="k-hero-logo-link">
+              <img src="/media/logo.png" width={96} height={96} alt="Krittin" className="k-hero-logo" />
+            </Link>
+            <div className="k-hero-brand-text">
+              <p className="k-hero-company-th mb-0">{AUTHOR.companyTh}</p>
+              <p className="k-hero-company-en mb-0">{AUTHOR.companyEn}</p>
+            </div>
+          </div>
+
           <p className="k-hero-eyebrow">{active.eyebrow}</p>
           <h1 className="k-hero-title">{active.title}</h1>
           <p className="k-hero-sub">{active.subtitle}</p>
