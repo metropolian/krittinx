@@ -1,0 +1,34 @@
+/* Brand block embedded inside the hero slider (homepage only) — imported from styles.css */
+.k-hero-brand {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+  max-width: 36rem;
+}
+.k-hero-logo-link { flex-shrink: 0; line-height: 0; }
+.k-hero-logo {
+  width: 96px;
+  height: 96px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+.k-hero-brand-text { min-width: 0; }
+.k-hero-company-th {
+  font-size: clamp(1rem, 2.2vw, 1.2rem);
+  font-weight: 650;
+  line-height: 1.35;
+  color: #fff;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+.k-hero-company-en {
+  font-size: clamp(0.85rem, 1.8vw, 0.98rem);
+  color: rgba(255, 255, 255, 0.82);
+  letter-spacing: 0.02em;
+}
+@media (max-width: 767.98px) {
+  .k-hero-brand { gap: 0.75rem; margin-bottom: 1.1rem; }
+  .k-hero-logo { width: 72px; height: 72px; }
+}
