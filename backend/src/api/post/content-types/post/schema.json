@@ -1,0 +1,40 @@
+{
+  "kind": "collectionType",
+  "collectionName": "posts",
+  "info": {
+    "singularName": "post",
+    "pluralName": "posts",
+    "displayName": "Post",
+    "description": "One WordPress post. featuredImage is the featured image. Images placed inside content are in-body insertions, same as wp-image attachments in the_content."
+  },
+  "options": {
+    "draftAndPublish": true
+  },
+  "pluginOptions": {},
+  "attributes": {
+    "title": { "type": "string", "required": true },
+    "slug": { "type": "uid", "targetField": "title", "required": true },
+    "excerpt": { "type": "text" },
+    "content": {
+      "type": "richtext",
+      "required": true
+    },
+    "category": {
+      "type": "enumeration",
+      "enum": ["articles", "courses", "books", "news", "gallery"],
+      "required": true,
+      "default": "articles"
+    },
+    "featuredImage": {
+      "type": "media",
+      "multiple": false,
+      "required": false,
+      "allowedTypes": ["images"]
+    },
+    "author": { "type": "string", "default": "ดร.กฤติน กุลเพ็ง" },
+    "wpId": {
+      "type": "integer",
+      "description": "Original WordPress post id"
+    }
+  }
+}

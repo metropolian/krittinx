@@ -1,0 +1,15 @@
+node_modules
+.vercel
+.output
+.nitro
+dist
+screenshots
+artifacts
+.grok
+.tanstack
+*.log
+.DS_Store
+backend/.tmp
+backend/dist
+backend/.cache
+backend/node_modules

@@ -1,0 +1,24 @@
+{
+  "name": "krittin-strapi",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Strapi 5 backend for the Krittin persona blog. featuredImage mirrors a WordPress featured image. content is rich text with Media Library images inserted in the body.",
+  "scripts": {
+    "develop": "strapi develop",
+    "start": "strapi start",
+    "build": "strapi build",
+    "strapi": "strapi"
+  },
+  "dependencies": {
+    "@strapi/plugin-users-permissions": "5.23.0",
+    "@strapi/strapi": "5.23.0",
+    "better-sqlite3": "11.9.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.30.0",
+    "styled-components": "^6.1.16"
+  },
+  "engines": {
+    "node": ">=18.0.0 <=22.x.x"
+  }
+}
