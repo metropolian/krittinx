@@ -1,8 +1,22 @@
+/**
+ * SiteChrome — shared shell for every public page.
+ *
+ * Layout (top → bottom):
+ *  1. Top utility bar (phone, email, content studio link)
+ *  2. Brand block (logo + company names) — hidden on the homepage because the
+ *     hero slider embeds the same brand there
+ *  3. Main navigation
+ *  4. Page content (`children`)
+ *  5. Footer with contact and secondary links
+ *
+ * `active` highlights the matching nav item (e.g. "home", "courses", "profile").
+ */
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AUTHOR } from "@/lib/content/seed";
 
+/** Primary nav items shown in the centered Bootstrap navbar. */
 const NAV = [
   { id: "home", label: "Home", to: "/" as const },
   { id: "courses", label: "Courses", to: "/$collection" as const, params: { collection: "courses" } },
@@ -15,9 +29,12 @@ const NAV = [
 
 export function SiteChrome({ active, children }: { active: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
+  // Homepage places logo + title inside the hero slider, so skip the separate brand strip.
+  const showBrand = active !== "home";
 
   return (
     <div className="k-site">
+      {/* Thin utility bar: contact shortcuts + studio entry */}
       <div className="k-topbar">
         <div className="container d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
           <div className="d-flex flex-wrap gap-3">
@@ -36,17 +53,21 @@ export function SiteChrome({ active, children }: { active: string; children: Rea
         </div>
       </div>
 
-      <div className="k-brand container">
-        <Link to="/">
-          <img src="/media/logo.png" width={120} height={120} alt="Krittin" />
-        </Link>
-        <p>
-          {AUTHOR.companyTh}
-          <br />
-          {AUTHOR.companyEn}
-        </p>
-      </div>
+      {/* Logo + bilingual company name — used on all pages except home */}
+      {showBrand ? (
+        <div className="k-brand container">
+          <Link to="/">
+            <img src="/media/logo.png" width={120} height={120} alt="Krittin" />
+          </Link>
+          <p>
+            {AUTHOR.companyTh}
+            <br />
+            {AUTHOR.companyEn}
+          </p>
+        </div>
+      ) : null}
 
+      {/* Responsive main navigation */}
       <div className="k-nav">
         <div className="container">
           <nav className="navbar navbar-expand-lg p-0">
@@ -90,8 +111,10 @@ export function SiteChrome({ active, children }: { active: string; children: Rea
         </div>
       </div>
 
+      {/* Page-specific content */}
       {children}
 
+      {/* Site footer */}
       <footer className="k-footer pt-4">
         <div className="container">
           <div className="row g-4">
