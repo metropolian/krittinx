@@ -1,9 +1,6 @@
 /**
- * Shared catalog provider — one source of truth for Studio + public pages.
- *
- * Load order: server API, then merge with browser localStorage (whichever is richer).
- * Save order: localStorage first (always durable in-browser), then PUT /api/catalog.
- * Never let a poorer server response wipe a richer local catalog.
+ * Shared catalog provider — server API only (no localStorage).
+ * Studio + public pages share one in-memory tree after load/save.
  */
 import {
   createContext,
@@ -14,14 +11,11 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import {
-  pickRicherCatalog,
-  readLocalCatalog,
-  writeLocalCatalog,
-} from "./browser-store";
 import { SEED } from "./seed";
 import { mediaOf as mediaOfStore } from "./store";
 import type { Catalog, MediaFile } from "./types";
+
+type SaveMeta = { backend: string; durable: boolean };
 
 type CatalogContextValue = {
   catalog: Catalog;
@@ -29,7 +23,7 @@ type CatalogContextValue = {
   error: string | null;
   lastSaveBackend: string | null;
   mediaOf: (id: number | null) => MediaFile | null;
-  replace: (next: Catalog) => Promise<{ backend: string; durable: boolean }>;
+  replace: (next: Catalog) => Promise<SaveMeta>;
   reset: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -47,34 +41,18 @@ async function fetchCatalog(): Promise<Catalog> {
 }
 
 export function CatalogProvider({ children }: { children: ReactNode }) {
-  const [catalog, setCatalog] = useState<Catalog>(() => {
-    const local = readLocalCatalog();
-    return local?.catalog ?? SEED;
-  });
+  const [catalog, setCatalog] = useState<Catalog>(SEED);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastSaveBackend, setLastSaveBackend] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
-      const remote = await fetchCatalog();
-      const local = readLocalCatalog()?.catalog ?? null;
-      const merged = pickRicherCatalog(remote, local);
-      setCatalog(merged);
-      writeLocalCatalog(merged);
-      if (local && pickRicherCatalog(remote, local) === local && local.entries.length > remote.entries.length) {
-        void fetch("/api/catalog", {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(local),
-          cache: "no-store",
-        }).catch(() => undefined);
-      }
+      const data = await fetchCatalog();
+      setCatalog(data);
       setError(null);
     } catch (err) {
-      console.warn("[CatalogProvider] load failed, using local/seed", err);
-      const local = readLocalCatalog()?.catalog;
-      if (local) setCatalog(local);
+      console.warn("[CatalogProvider] load failed", err);
       setError(err instanceof Error ? err.message : "load failed");
     } finally {
       setLoading(false);
@@ -85,52 +63,45 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     void refresh();
   }, [refresh]);
 
-  useEffect(() => {
-    function onVisible() {
-      if (document.visibilityState === "visible") void refresh();
-    }
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [refresh]);
-
-  const replace = useCallback(async (next: Catalog) => {
-    setCatalog(next);
-    writeLocalCatalog(next);
-
+  const replace = useCallback(async (next: Catalog): Promise<SaveMeta> => {
     const res = await fetch("/api/catalog", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(next),
       cache: "no-store",
     });
+    let body: {
+      ok?: boolean;
+      backend?: string;
+      durable?: boolean;
+      catalog?: Catalog;
+      error?: string;
+      detail?: string;
+    } = {};
+    try {
+      body = (await res.json()) as typeof body;
+    } catch {
+      /* ignore */
+    }
     if (!res.ok) {
-      const msg = `Save failed (${res.status})`;
+      const msg =
+        body.detail || body.error
+          ? `Save failed (${res.status}): ${body.detail || body.error}`
+          : `Save failed (${res.status})`;
       setError(msg);
       throw new Error(msg);
     }
-
-    let backend = "unknown";
-    let durable = false;
-    try {
-      const body = (await res.json()) as { backend?: string; durable?: boolean };
-      backend = body.backend ?? "unknown";
-      durable = !!body.durable;
-    } catch {
-      /* ok */
-    }
+    const confirmed =
+      body.catalog &&
+      Array.isArray(body.catalog.entries) &&
+      Array.isArray(body.catalog.media)
+        ? body.catalog
+        : next;
+    setCatalog(confirmed);
+    const backend = body.backend ?? "unknown";
+    const durable = !!body.durable;
     setLastSaveBackend(backend);
     setError(null);
-
-    try {
-      const confirmed = await fetchCatalog();
-      if (confirmed.entries.length >= next.entries.length) {
-        setCatalog(confirmed);
-        writeLocalCatalog(confirmed);
-      }
-    } catch {
-      /* keep optimistic next */
-    }
-
     return { backend, durable };
   }, []);
 

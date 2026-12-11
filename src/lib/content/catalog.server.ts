@@ -1,13 +1,11 @@
 /**
- * Server-side catalog + settings persistence.
+ * Server-side catalog + settings persistence (no client localStorage).
  *
- * Backends (in order):
- *  1. Postgres when DATABASE_URL is set (durable across deploys)
- *  2. PGLite in-process (dev / same isolate only)
- *  3. Process memory fallback
+ * - DATABASE_URL set  → Neon/Postgres (durable across deploys)
+ * - otherwise         → PGLite in-process (same isolate only)
  *
- * Always update memory first so same-isolate GET after PUT sees the write.
- * API handlers should return { backend, durable } so the client can be honest.
+ * Memory holds the last write for this process so GET after PUT in the same
+ * isolate returns the saved value. Cross-isolate durability needs DATABASE_URL.
  */
 import { dbSource, getSql } from "@/lib/db";
 import { DEFAULT_SETTINGS } from "./default-settings";
@@ -66,7 +64,7 @@ async function ensureSchema(): Promise<boolean> {
         dbUsable = true;
         return true;
       } catch (err) {
-        console.error("[catalog.server] DB schema failed, using memory store:", err);
+        console.error("[catalog.server] DB schema failed:", err);
         dbUsable = false;
         schemaReady = null;
         return false;
@@ -90,9 +88,7 @@ function parseJson<T>(value: unknown): T | null {
 }
 
 export async function loadCatalogFromDb(): Promise<Catalog> {
-  if (mem().catalog) {
-    return structuredClone(mem().catalog!);
-  }
+  if (mem().catalog) return structuredClone(mem().catalog!);
 
   const ok = await ensureSchema();
   if (!ok) {
@@ -126,23 +122,26 @@ export async function loadCatalogFromDb(): Promise<Catalog> {
 export async function saveCatalogToDb(catalog: Catalog): Promise<PersistMeta> {
   mem().catalog = catalog;
   const ok = await ensureSchema();
-  if (!ok) return currentMeta();
-
-  try {
-    const sql = await getSql();
-    const payload = JSON.stringify(catalog);
-    await sql.query(
-      `INSERT INTO content_catalog (id, payload, updated_at)
-       VALUES (1, $1, now())
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-      [payload],
-    );
-    return currentMeta();
-  } catch (err) {
-    console.error("[catalog.server] saveCatalog DB write failed (kept in memory):", err);
-    dbUsable = false;
+  if (!ok) {
     return currentMeta();
   }
+
+  const sql = await getSql();
+  const payload = JSON.stringify(catalog);
+  await sql.query(
+    `INSERT INTO content_catalog (id, payload, updated_at)
+     VALUES (1, $1, now())
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+    [payload],
+  );
+  const rows = await sql.query<{ payload: unknown }>(
+    "SELECT payload FROM content_catalog WHERE id = 1",
+  );
+  const verified = rows.length ? parseJson<Catalog>(rows[0]!.payload) : null;
+  if (!verified || verified.entries?.length !== catalog.entries.length) {
+    throw new Error("Catalog write verification failed — row missing or incomplete after INSERT");
+  }
+  return currentMeta();
 }
 
 export async function loadSettingsFromDb(): Promise<SiteSettings> {
@@ -193,21 +192,24 @@ export async function loadSettingsFromDb(): Promise<SiteSettings> {
 export async function saveSettingsToDb(settings: SiteSettings): Promise<PersistMeta> {
   mem().settings = settings;
   const ok = await ensureSchema();
-  if (!ok) return currentMeta();
-
-  try {
-    const sql = await getSql();
-    const payload = JSON.stringify(settings);
-    await sql.query(
-      `INSERT INTO site_settings (id, payload, updated_at)
-       VALUES (1, $1, now())
-       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-      [payload],
-    );
-    return currentMeta();
-  } catch (err) {
-    console.error("[catalog.server] saveSettings DB write failed (kept in memory):", err);
-    dbUsable = false;
+  if (!ok) {
     return currentMeta();
   }
+
+  const sql = await getSql();
+  const payload = JSON.stringify(settings);
+  await sql.query(
+    `INSERT INTO site_settings (id, payload, updated_at)
+     VALUES (1, $1, now())
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+    [payload],
+  );
+  const rows = await sql.query<{ payload: unknown }>(
+    "SELECT payload FROM site_settings WHERE id = 1",
+  );
+  const verified = rows.length ? parseJson<Partial<SiteSettings>>(rows[0]!.payload) : null;
+  if (!verified) {
+    throw new Error("Settings write verification failed — row missing after INSERT");
+  }
+  return currentMeta();
 }
