@@ -1,0 +1,128 @@
+/* —— Mobile-first polish —— */
+@media (max-width: 991.98px) {
+  .k-navbar-bar {
+    min-height: 52px;
+  }
+
+  .k-navbar-title-main {
+    font-size: 0.98rem;
+  }
+
+  .k-navbar-burger {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .k-navbar-link {
+    font-size: 1rem;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .k-hero-slider {
+    min-height: 68vh !important;
+    height: auto !important;
+    max-height: none;
+  }
+
+  .k-hero-copy {
+    padding: 1.25rem 0 5rem;
+  }
+
+  .k-hero-title {
+    font-size: clamp(1.55rem, 7vw, 2.1rem) !important;
+  }
+
+  .k-hero-sub {
+    font-size: 0.98rem !important;
+  }
+
+  .k-hero-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .k-hero-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .k-hero-nav {
+    bottom: 0.85rem;
+    gap: 0.65rem;
+  }
+
+  .k-hero-arrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .k-panel {
+    padding: 1.15rem !important;
+    border-radius: 14px;
+  }
+
+  .k-card-course-img {
+    height: 160px !important;
+  }
+
+  .k-card-article-img {
+    height: 140px !important;
+  }
+
+  .k-book img {
+    height: 200px !important;
+  }
+
+  .k-footer {
+    text-align: center;
+  }
+
+  .k-footer .text-md-start {
+    text-align: center !important;
+  }
+
+  .k-breadcrumb-current {
+    max-width: 12rem;
+  }
+
+  .k-studio .nav-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .k-studio .nav-link {
+    white-space: nowrap;
+  }
+
+  .k-studio .list-group-item {
+    min-height: 44px;
+  }
+
+  .k-editor-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .container,
+  .container-fluid {
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .k-site {
+    font-size: 1rem;
+  }
+
+  .k-display {
+    font-size: 1.55rem !important;
+  }
+
+  .k-hero-eyebrow {
+    font-size: 0.72rem !important;
+  }
+}
