@@ -3,6 +3,7 @@
 @import "bootstrap-icons/font/bootstrap-icons.css";
 @import "./styles-hero-brand.css";
 @import "./styles-navbar.css";
+@import "./styles-mobile.css";
 
 @layer base {
   button:not(:disabled),
@@ -479,26 +480,8 @@
 
 .k-footer h2 {
   font-size: 1.6rem;
-  border-bottom: 1px solid #800;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
   padding-bottom: 0.45rem;
-}
-
-.k-footer a {
-  color: #666;
-  text-decoration: none;
-}
-
-.k-footer a:hover {
-  color: var(--k-crimson);
-}
-
-.k-copy {
-  background: var(--k-deep);
-  color: #d5d5d5;
-}
-
-.k-copy a {
-  color: #fff;
 }
 
 .k-prose h2 {
