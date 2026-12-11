@@ -1,14 +1,18 @@
-/* —— Modern sticky top navbar —— */
+/* —— Modern sticky top navbar (same navy as footer) —— */
 .k-navbar {
-  background: rgba(255, 255, 255, 0.92);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(13, 45, 98, 0.08);
-  box-shadow: 0 4px 24px rgba(13, 45, 98, 0.06);
-  z-index: 1030;
+  background: var(--k-deep);
+  color: #fff;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18);
+  z-index: 1040;
+  position: sticky;
+  top: 0;
+  pointer-events: auto;
 }
 
 .k-navbar-inner {
   min-height: 56px;
+  pointer-events: auto;
 }
 
 .k-navbar-brand {
@@ -16,11 +20,12 @@
   align-items: center;
   gap: 0.65rem;
   text-decoration: none;
-  color: var(--k-deep);
+  color: #fff;
+  pointer-events: auto;
 }
 
 .k-navbar-brand:hover {
-  color: var(--k-cta);
+  color: #f4c430;
 }
 
 .k-navbar-logo {
@@ -29,7 +34,7 @@
   object-fit: contain;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
 .k-navbar-title {
@@ -42,48 +47,99 @@
   font-weight: 700;
   font-size: 1.05rem;
   letter-spacing: 0.01em;
+  color: #fff;
 }
 
 .k-navbar-title-sub {
   font-size: 0.72rem;
-  color: var(--k-muted);
+  color: rgba(255, 255, 255, 0.72);
   font-weight: 500;
 }
 
+.k-navbar .nav-item,
+.k-navbar .nav-link,
+.k-navbar a {
+  pointer-events: auto;
+  position: relative;
+  z-index: 1;
+}
+
 .k-navbar-link {
-  color: #1c1c1c !important;
+  color: rgba(255, 255, 255, 0.92) !important;
   font-size: 0.95rem;
   font-weight: 550;
   padding: 0.45rem 0.7rem !important;
   border-radius: 8px;
   white-space: nowrap;
+  cursor: pointer;
 }
 
 .k-navbar-link:hover {
-  color: var(--k-cta) !important;
-  background: rgba(184, 9, 36, 0.06);
+  color: #fff !important;
+  background: rgba(255, 255, 255, 0.12);
 }
 
 .k-navbar-link.is-active {
-  color: var(--k-cta) !important;
-  background: rgba(184, 9, 36, 0.1);
+  color: #f4c430 !important;
+  background: rgba(244, 196, 48, 0.15);
   font-weight: 650;
 }
 
 .k-navbar-toggler {
-  border: 1px solid rgba(13, 45, 98, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.35);
   padding: 0.35rem 0.55rem;
+  filter: invert(1);
 }
 
 .k-navbar-cta {
   border-radius: 8px !important;
   padding: 0.4rem 0.9rem !important;
+  background: var(--k-cta) !important;
+  border-color: var(--k-cta) !important;
+  color: #fff !important;
+  font-weight: 650;
+}
+
+.k-navbar-cta:hover,
+.k-navbar-cta.is-active {
+  background: #8e071c !important;
+  border-color: #8e071c !important;
+  color: #fff !important;
+}
+
+/* Footer shares the same navy surface as the navbar */
+.k-footer {
+  background: var(--k-deep);
+  color: #d5d5d5;
+  margin-top: auto;
+}
+
+.k-footer h2 {
+  color: #fff;
+  border-bottom-color: rgba(255, 255, 255, 0.25);
+}
+
+.k-footer a {
+  color: #e8eef5;
+}
+
+.k-footer a:hover {
+  color: #f4c430;
 }
 
 .k-footer-logo {
   border-radius: 10px;
   background: #fff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.k-copy {
+  background: #00264d;
+  color: #c8d0da;
+}
+
+.k-copy a {
+  color: #fff;
 }
 
 /* Breadcrumbs */
@@ -132,4 +188,39 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Studio editor mode banner */
+.k-editor-banner {
+  background: linear-gradient(90deg, #0d2d62, #143a7a);
+  color: #fff;
+  border-radius: 12px;
+  padding: 0.85rem 1.1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.k-editor-banner-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(244, 196, 48, 0.2);
+  border: 1px solid rgba(244, 196, 48, 0.45);
+  color: #f4c430;
+  font-weight: 700;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+}
+
+.k-editor-banner p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 0.95rem;
 }

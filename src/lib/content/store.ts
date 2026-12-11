@@ -1,7 +1,8 @@
-import { SEED } from "./seed";
-import type { Catalog, Collection, Entry, MediaFile } from "./types";
+import { DEFAULT_SETTINGS, SEED } from "./seed";
+import type { Catalog, Collection, Entry, MediaFile, SiteSettings } from "./types";
 
 export const CATALOG_KEY = "krittin-strapi-catalog-v1";
+export const SETTINGS_KEY = "krittin-site-settings-v1";
 
 export function loadCatalog(): Catalog {
   if (typeof localStorage === "undefined") return SEED;
@@ -18,6 +19,26 @@ export function loadCatalog(): Catalog {
 
 export function saveCatalog(catalog: Catalog) {
   localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
+}
+
+export function loadSettings(): SiteSettings {
+  if (typeof localStorage === "undefined") return DEFAULT_SETTINGS;
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw) as Partial<SiteSettings>;
+    return {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      socials: Array.isArray(parsed.socials) ? parsed.socials : DEFAULT_SETTINGS.socials,
+    };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+export function saveSettings(settings: SiteSettings) {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 }
 
 export function nextId(items: Array<{ id: number }>): number {
