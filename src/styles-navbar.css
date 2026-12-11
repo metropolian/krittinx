@@ -1,0 +1,135 @@
+/* —— Modern sticky top navbar —— */
+.k-navbar {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(13, 45, 98, 0.08);
+  box-shadow: 0 4px 24px rgba(13, 45, 98, 0.06);
+  z-index: 1030;
+}
+
+.k-navbar-inner {
+  min-height: 56px;
+}
+
+.k-navbar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  color: var(--k-deep);
+}
+
+.k-navbar-brand:hover {
+  color: var(--k-cta);
+}
+
+.k-navbar-logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.k-navbar-title {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.k-navbar-title-main {
+  font-weight: 700;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+}
+
+.k-navbar-title-sub {
+  font-size: 0.72rem;
+  color: var(--k-muted);
+  font-weight: 500;
+}
+
+.k-navbar-link {
+  color: #1c1c1c !important;
+  font-size: 0.95rem;
+  font-weight: 550;
+  padding: 0.45rem 0.7rem !important;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+.k-navbar-link:hover {
+  color: var(--k-cta) !important;
+  background: rgba(184, 9, 36, 0.06);
+}
+
+.k-navbar-link.is-active {
+  color: var(--k-cta) !important;
+  background: rgba(184, 9, 36, 0.1);
+  font-weight: 650;
+}
+
+.k-navbar-toggler {
+  border: 1px solid rgba(13, 45, 98, 0.15);
+  padding: 0.35rem 0.55rem;
+}
+
+.k-navbar-cta {
+  border-radius: 8px !important;
+  padding: 0.4rem 0.9rem !important;
+}
+
+.k-footer-logo {
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+/* Breadcrumbs */
+.k-breadcrumb {
+  margin-bottom: 1rem;
+}
+
+.k-breadcrumb-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.9rem;
+}
+
+.k-breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.k-breadcrumb-sep {
+  color: #a0a8b4;
+  margin-right: 0.15rem;
+  user-select: none;
+}
+
+.k-breadcrumb-link {
+  color: var(--k-deep);
+  text-decoration: none;
+  font-weight: 500;
+}
+
+.k-breadcrumb-link:hover {
+  color: var(--k-cta);
+  text-decoration: underline;
+}
+
+.k-breadcrumb-current {
+  color: var(--k-muted);
+  font-weight: 550;
+  max-width: 28rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
