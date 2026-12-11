@@ -1,0 +1,79 @@
+/**
+ * Server-side catalog + settings persistence (Postgres / PGLite via getSql).
+ * Seeds from SEED / DEFAULT_SETTINGS on first read when rows are missing.
+ */
+import { getSql } from "@/lib/db";
+import { DEFAULT_SETTINGS } from "./default-settings";
+import { SEED } from "./seed";
+import type { Catalog, SiteSettings } from "./types";
+
+function asObject<T>(value: unknown): T | null {
+  if (value == null) return null;
+  if (typeof value === "string") {
+    try {
+      return JSON.parse(value) as T;
+    } catch {
+      return null;
+    }
+  }
+  if (typeof value === "object") return value as T;
+  return null;
+}
+
+export async function loadCatalogFromDb(): Promise<Catalog> {
+  const sql = await getSql();
+  const rows = await sql.query<{ payload: unknown }>(
+    "SELECT payload FROM content_catalog WHERE id = 1",
+  );
+  if (!rows.length) {
+    await saveCatalogToDb(SEED);
+    return structuredClone(SEED);
+  }
+  const parsed = asObject<Catalog>(rows[0]!.payload);
+  if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.media)) {
+    await saveCatalogToDb(SEED);
+    return structuredClone(SEED);
+  }
+  return parsed;
+}
+
+export async function saveCatalogToDb(catalog: Catalog): Promise<void> {
+  const sql = await getSql();
+  await sql.query(
+    `INSERT INTO content_catalog (id, payload, updated_at)
+     VALUES (1, $1::jsonb, now())
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+    [JSON.stringify(catalog)],
+  );
+}
+
+export async function loadSettingsFromDb(): Promise<SiteSettings> {
+  const sql = await getSql();
+  const rows = await sql.query<{ payload: unknown }>(
+    "SELECT payload FROM site_settings WHERE id = 1",
+  );
+  if (!rows.length) {
+    await saveSettingsToDb(DEFAULT_SETTINGS);
+    return { ...DEFAULT_SETTINGS, socials: [...DEFAULT_SETTINGS.socials] };
+  }
+  const parsed = asObject<Partial<SiteSettings>>(rows[0]!.payload);
+  if (!parsed) {
+    await saveSettingsToDb(DEFAULT_SETTINGS);
+    return { ...DEFAULT_SETTINGS, socials: [...DEFAULT_SETTINGS.socials] };
+  }
+  return {
+    ...DEFAULT_SETTINGS,
+    ...parsed,
+    socials: Array.isArray(parsed.socials) ? parsed.socials : DEFAULT_SETTINGS.socials,
+  };
+}
+
+export async function saveSettingsToDb(settings: SiteSettings): Promise<void> {
+  const sql = await getSql();
+  await sql.query(
+    `INSERT INTO site_settings (id, payload, updated_at)
+     VALUES (1, $1::jsonb, now())
+     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+    [JSON.stringify(settings)],
+  );
+}

@@ -1,30 +1,71 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { DEFAULT_SETTINGS } from "./default-settings";
-import { loadSettings, saveSettings } from "./store";
 import type { SiteSettings } from "./types";
 
-/** Load/save site-wide single settings from localStorage. */
+/** Site settings from the server database (`/api/settings`). */
 export function useSettings() {
   const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      const res = await fetch("/api/settings");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as SiteSettings;
+      setSettings({
+        ...DEFAULT_SETTINGS,
+        ...data,
+        socials: Array.isArray(data.socials) ? data.socials : DEFAULT_SETTINGS.socials,
+      });
+      setError(null);
+    } catch (err) {
+      console.warn("[useSettings] load failed", err);
+      setError(err instanceof Error ? err.message : "load failed");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
-    setSettings(loadSettings());
+    void refresh();
+  }, [refresh]);
+
+  const save = useCallback(async (next: SiteSettings) => {
+    setSettings(next);
+    const res = await fetch("/api/settings", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(next),
+    });
+    if (!res.ok) {
+      const msg = `Save failed (${res.status})`;
+      setError(msg);
+      throw new Error(msg);
+    }
+    setError(null);
   }, []);
+
+  const patch = useCallback(
+    async (partial: Partial<SiteSettings>) => {
+      const next = { ...settings, ...partial };
+      await save(next);
+    },
+    [save, settings],
+  );
+
+  const reset = useCallback(async () => {
+    const next = { ...DEFAULT_SETTINGS, socials: [...DEFAULT_SETTINGS.socials] };
+    await save(next);
+  }, [save]);
 
   return {
     settings,
-    save(next: SiteSettings) {
-      saveSettings(next);
-      setSettings(next);
-    },
-    patch(partial: Partial<SiteSettings>) {
-      const next = { ...settings, ...partial };
-      saveSettings(next);
-      setSettings(next);
-    },
-    reset() {
-      localStorage.removeItem("krittin-site-settings-v1");
-      setSettings(DEFAULT_SETTINGS);
-    },
+    loading,
+    error,
+    save,
+    patch,
+    reset,
+    refresh,
   };
 }
