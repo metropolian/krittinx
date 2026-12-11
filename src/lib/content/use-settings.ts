@@ -10,7 +10,7 @@ export function useSettings() {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/settings");
+      const res = await fetch("/api/settings/");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as SiteSettings;
       setSettings({
@@ -33,13 +33,18 @@ export function useSettings() {
 
   const save = useCallback(async (next: SiteSettings) => {
     setSettings(next);
-    const res = await fetch("/api/settings", {
+    const res = await fetch("/api/settings/", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(next),
     });
     if (!res.ok) {
-      const msg = `Save failed (${res.status})`;
+      let detail = "";
+      try {
+        const body = (await res.json()) as { detail?: string; error?: string };
+        detail = body.detail || body.error || "";
+      } catch { /* ignore */ }
+      const msg = detail ? `Save failed (${res.status}): ${detail}` : `Save failed (${res.status})`;
       setError(msg);
       throw new Error(msg);
     }

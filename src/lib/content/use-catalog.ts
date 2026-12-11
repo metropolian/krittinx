@@ -14,7 +14,7 @@ export function useCatalog() {
 
   const refresh = useCallback(async () => {
     try {
-      const res = await fetch("/api/catalog");
+      const res = await fetch("/api/catalog/");
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as Catalog;
       if (!Array.isArray(data.entries) || !Array.isArray(data.media)) {
@@ -41,7 +41,7 @@ export function useCatalog() {
     mediaOf: (id: number | null) => mediaOf(catalog, id),
     async replace(next: Catalog) {
       setCatalog(next);
-      const res = await fetch("/api/catalog", {
+      const res = await fetch("/api/catalog/", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(next),
@@ -54,7 +54,7 @@ export function useCatalog() {
       setError(null);
     },
     async reset() {
-      await fetch("/api/catalog", {
+      await fetch("/api/catalog/", {
         method: "PUT",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(SEED),
