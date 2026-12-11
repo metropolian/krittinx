@@ -2,13 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { SiteChrome } from "@/components/SiteChrome";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
-import { AUTHOR } from "@/lib/content/seed";
+import { useSettings } from "@/lib/content/use-settings";
 
 export const Route = createFileRoute("/contact")({ component: ContactPage });
 
 type Note = { name: string; email: string; phone: string; message: string; at: string };
 
 function ContactPage() {
+  const { settings } = useSettings();
   const [sent, setSent] = useState(false);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -71,17 +72,17 @@ function ContactPage() {
             <h2 className="h4">สำนักงาน</h2>
             <p>
               <i className="bi bi-telephone me-2" />
-              {AUTHOR.phone}
+              {settings.phone}
             </p>
             <p>
               <i className="bi bi-envelope me-2" />
-              {AUTHOR.email}
+              {settings.email}
             </p>
             <p>
               <i className="bi bi-geo-alt me-2" />
-              {AUTHOR.address}
+              {settings.address}
             </p>
-            <p className="mb-0">Line: {AUTHOR.line}</p>
+            <p className="mb-0">Line: {settings.line_id}</p>
           </div>
         </div>
       </div>
