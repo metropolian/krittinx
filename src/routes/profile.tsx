@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SiteChrome } from "@/components/SiteChrome";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { AUTHOR } from "@/lib/content/seed";
 
 export const Route = createFileRoute("/profile")({ component: ProfilePage });
@@ -8,6 +9,7 @@ function ProfilePage() {
   return (
     <SiteChrome active="profile">
       <div className="container py-4 k-prose" style={{ maxWidth: 980 }}>
+        <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Profile" }]} />
         <h1 className="h2">Profile</h1>
         <p>
           <img src="/media/logo.png" alt="" width={120} height={120} className="float-md-end ms-md-4 mb-3" />

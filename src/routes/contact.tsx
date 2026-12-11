@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { SiteChrome } from "@/components/SiteChrome";
+import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { AUTHOR } from "@/lib/content/seed";
 
 export const Route = createFileRoute("/contact")({ component: ContactPage });
@@ -29,6 +30,7 @@ function ContactPage() {
   return (
     <SiteChrome active="contact">
       <div className="container py-4">
+        <Breadcrumbs items={[{ label: "Home", to: "/" }, { label: "Contact" }]} />
         <div className="row g-4">
           <div className="col-lg-7">
             <h1 className="h2">Contact</h1>
