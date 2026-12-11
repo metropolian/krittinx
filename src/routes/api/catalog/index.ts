@@ -6,10 +6,18 @@ import { createFileRoute } from "@tanstack/react-router";
 import { loadCatalogFromDb, saveCatalogToDb } from "@/lib/content/catalog.server";
 import type { Catalog } from "@/lib/content/types";
 
-const headers = {
+const cors = {
   "access-control-allow-origin": "*",
-  "content-type": "application/json",
+  "access-control-allow-methods": "GET, PUT, OPTIONS",
+  "access-control-allow-headers": "content-type",
 };
+
+function json(data: unknown, status = 200) {
+  return Response.json(data, {
+    status,
+    headers: { ...cors, "content-type": "application/json" },
+  });
+}
 
 export const Route = createFileRoute("/api/catalog/")({
   server: {
@@ -17,12 +25,12 @@ export const Route = createFileRoute("/api/catalog/")({
       GET: async () => {
         try {
           const catalog = await loadCatalogFromDb();
-          return Response.json(catalog, { headers });
+          return json(catalog);
         } catch (err) {
           console.error("[api/catalog GET]", err);
-          return Response.json(
-            { error: "Failed to load catalog" },
-            { status: 500, headers },
+          return json(
+            { error: "Failed to load catalog", detail: err instanceof Error ? err.message : String(err) },
+            500,
           );
         }
       },
@@ -30,27 +38,19 @@ export const Route = createFileRoute("/api/catalog/")({
         try {
           const body = (await request.json()) as Catalog;
           if (!body || !Array.isArray(body.entries) || !Array.isArray(body.media)) {
-            return Response.json({ error: "Invalid catalog body" }, { status: 400, headers });
+            return json({ error: "Invalid catalog body" }, 400);
           }
           await saveCatalogToDb(body);
-          return Response.json({ ok: true }, { headers });
+          return json({ ok: true });
         } catch (err) {
           console.error("[api/catalog PUT]", err);
-          return Response.json(
-            { error: "Failed to save catalog" },
-            { status: 500, headers },
+          return json(
+            { error: "Failed to save catalog", detail: err instanceof Error ? err.message : String(err) },
+            500,
           );
         }
       },
-      OPTIONS: async () =>
-        new Response(null, {
-          status: 204,
-          headers: {
-            ...headers,
-            "access-control-allow-methods": "GET, PUT, OPTIONS",
-            "access-control-allow-headers": "content-type",
-          },
-        }),
+      OPTIONS: async () => new Response(null, { status: 204, headers: cors }),
     },
   },
 });

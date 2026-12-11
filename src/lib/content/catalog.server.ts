@@ -1,11 +1,40 @@
 /**
  * Server-side catalog + settings persistence (Postgres / PGLite via getSql).
- * Seeds from SEED / DEFAULT_SETTINGS on first read when rows are missing.
+ * Ensures tables exist, then seeds from SEED / DEFAULT_SETTINGS on first read.
  */
 import { getSql } from "@/lib/db";
 import { DEFAULT_SETTINGS } from "./default-settings";
 import { SEED } from "./seed";
 import type { Catalog, SiteSettings } from "./types";
+
+let schemaReady: Promise<void> | null = null;
+
+/** Create tables if migrations have not run yet (Neon without migrate, cold start). */
+export async function ensureContentSchema(): Promise<void> {
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      const sql = await getSql();
+      await sql.query(`
+        CREATE TABLE IF NOT EXISTS content_catalog (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          payload JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+      await sql.query(`
+        CREATE TABLE IF NOT EXISTS site_settings (
+          id INTEGER PRIMARY KEY CHECK (id = 1),
+          payload JSONB NOT NULL,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )
+      `);
+    })().catch((err) => {
+      schemaReady = null;
+      throw err;
+    });
+  }
+  await schemaReady;
+}
 
 function asObject<T>(value: unknown): T | null {
   if (value == null) return null;
@@ -21,6 +50,7 @@ function asObject<T>(value: unknown): T | null {
 }
 
 export async function loadCatalogFromDb(): Promise<Catalog> {
+  await ensureContentSchema();
   const sql = await getSql();
   const rows = await sql.query<{ payload: unknown }>(
     "SELECT payload FROM content_catalog WHERE id = 1",
@@ -38,16 +68,19 @@ export async function loadCatalogFromDb(): Promise<Catalog> {
 }
 
 export async function saveCatalogToDb(catalog: Catalog): Promise<void> {
+  await ensureContentSchema();
   const sql = await getSql();
+  const payload = JSON.stringify(catalog);
   await sql.query(
     `INSERT INTO content_catalog (id, payload, updated_at)
-     VALUES (1, $1::jsonb, now())
+     VALUES (1, $1::text::jsonb, now())
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-    [JSON.stringify(catalog)],
+    [payload],
   );
 }
 
 export async function loadSettingsFromDb(): Promise<SiteSettings> {
+  await ensureContentSchema();
   const sql = await getSql();
   const rows = await sql.query<{ payload: unknown }>(
     "SELECT payload FROM site_settings WHERE id = 1",
@@ -69,11 +102,13 @@ export async function loadSettingsFromDb(): Promise<SiteSettings> {
 }
 
 export async function saveSettingsToDb(settings: SiteSettings): Promise<void> {
+  await ensureContentSchema();
   const sql = await getSql();
+  const payload = JSON.stringify(settings);
   await sql.query(
     `INSERT INTO site_settings (id, payload, updated_at)
-     VALUES (1, $1::jsonb, now())
+     VALUES (1, $1::text::jsonb, now())
      ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-    [JSON.stringify(settings)],
+    [payload],
   );
 }
