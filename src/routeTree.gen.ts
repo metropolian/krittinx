@@ -15,10 +15,10 @@ import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as CollectionIndexRouteImport } from './routes/$collection/index'
 import { Route as CollectionSlugRouteImport } from './routes/$collection/$slug'
+import { Route as ApiCatalogRouteImport } from './routes/api/catalog'
+import { Route as ApiSettingsRouteImport } from './routes/api/settings'
 import { Route as ApiStrapiSplatRouteImport } from './routes/api/strapi/$'
 import { Route as ApiWpPostsRouteImport } from './routes/api/wp/posts'
-import { Route as ApiCatalogIndexRouteImport } from './routes/api/catalog/index'
-import { Route as ApiSettingsIndexRouteImport } from './routes/api/settings/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -50,6 +50,16 @@ const CollectionSlugRoute = CollectionSlugRouteImport.update({
   path: '/$collection/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCatalogRoute = ApiCatalogRouteImport.update({
+  id: '/api/catalog',
+  path: '/api/catalog',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSettingsRoute = ApiSettingsRouteImport.update({
+  id: '/api/settings',
+  path: '/api/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStrapiSplatRoute = ApiStrapiSplatRouteImport.update({
   id: '/api/strapi/$',
   path: '/api/strapi/$',
@@ -60,16 +70,6 @@ const ApiWpPostsRoute = ApiWpPostsRouteImport.update({
   path: '/api/wp/posts',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiCatalogIndexRoute = ApiCatalogIndexRouteImport.update({
-  id: '/api/catalog/',
-  path: '/api/catalog/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiSettingsIndexRoute = ApiSettingsIndexRouteImport.update({
-  id: '/api/settings/',
-  path: '/api/settings/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -78,10 +78,10 @@ export interface FileRoutesByFullPath {
   '/studio': typeof StudioRoute
   '/$collection/$slug': typeof CollectionSlugRoute
   '/$collection/': typeof CollectionIndexRoute
+  '/api/catalog': typeof ApiCatalogRoute
+  '/api/settings': typeof ApiSettingsRoute
   '/api/strapi/$': typeof ApiStrapiSplatRoute
   '/api/wp/posts': typeof ApiWpPostsRoute
-  '/api/catalog/': typeof ApiCatalogIndexRoute
-  '/api/settings/': typeof ApiSettingsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -90,10 +90,10 @@ export interface FileRoutesByTo {
   '/studio': typeof StudioRoute
   '/$collection/$slug': typeof CollectionSlugRoute
   '/$collection': typeof CollectionIndexRoute
+  '/api/catalog': typeof ApiCatalogRoute
+  '/api/settings': typeof ApiSettingsRoute
   '/api/strapi/$': typeof ApiStrapiSplatRoute
   '/api/wp/posts': typeof ApiWpPostsRoute
-  '/api/catalog': typeof ApiCatalogIndexRoute
-  '/api/settings': typeof ApiSettingsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -103,10 +103,10 @@ export interface FileRoutesById {
   '/studio': typeof StudioRoute
   '/$collection/$slug': typeof CollectionSlugRoute
   '/$collection/': typeof CollectionIndexRoute
+  '/api/catalog': typeof ApiCatalogRoute
+  '/api/settings': typeof ApiSettingsRoute
   '/api/strapi/$': typeof ApiStrapiSplatRoute
   '/api/wp/posts': typeof ApiWpPostsRoute
-  '/api/catalog/': typeof ApiCatalogIndexRoute
-  '/api/settings/': typeof ApiSettingsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -117,10 +117,10 @@ export interface FileRouteTypes {
     | '/studio'
     | '/$collection/$slug'
     | '/$collection/'
+    | '/api/catalog'
+    | '/api/settings'
     | '/api/strapi/$'
     | '/api/wp/posts'
-    | '/api/catalog/'
-    | '/api/settings/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -129,10 +129,10 @@ export interface FileRouteTypes {
     | '/studio'
     | '/$collection/$slug'
     | '/$collection'
-    | '/api/strapi/$'
-    | '/api/wp/posts'
     | '/api/catalog'
     | '/api/settings'
+    | '/api/strapi/$'
+    | '/api/wp/posts'
   id:
     | '__root__'
     | '/'
@@ -141,10 +141,10 @@ export interface FileRouteTypes {
     | '/studio'
     | '/$collection/$slug'
     | '/$collection/'
+    | '/api/catalog'
+    | '/api/settings'
     | '/api/strapi/$'
     | '/api/wp/posts'
-    | '/api/catalog/'
-    | '/api/settings/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -154,10 +154,10 @@ export interface RootRouteChildren {
   StudioRoute: typeof StudioRoute
   CollectionSlugRoute: typeof CollectionSlugRoute
   CollectionIndexRoute: typeof CollectionIndexRoute
+  ApiCatalogRoute: typeof ApiCatalogRoute
+  ApiSettingsRoute: typeof ApiSettingsRoute
   ApiStrapiSplatRoute: typeof ApiStrapiSplatRoute
   ApiWpPostsRoute: typeof ApiWpPostsRoute
-  ApiCatalogIndexRoute: typeof ApiCatalogIndexRoute
-  ApiSettingsIndexRoute: typeof ApiSettingsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -204,6 +204,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CollectionIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/catalog': {
+      id: '/api/catalog'
+      path: '/api/catalog'
+      fullPath: '/api/catalog'
+      preLoaderRoute: typeof ApiCatalogRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/settings': {
+      id: '/api/settings'
+      path: '/api/settings'
+      fullPath: '/api/settings'
+      preLoaderRoute: typeof ApiSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/strapi/$': {
       id: '/api/strapi/$'
       path: '/api/strapi/$'
@@ -218,20 +232,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWpPostsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/catalog/': {
-      id: '/api/catalog/'
-      path: '/api/catalog'
-      fullPath: '/api/catalog/'
-      preLoaderRoute: typeof ApiCatalogIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/settings/': {
-      id: '/api/settings/'
-      path: '/api/settings'
-      fullPath: '/api/settings/'
-      preLoaderRoute: typeof ApiSettingsIndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -242,10 +242,10 @@ const rootRouteChildren: RootRouteChildren = {
   StudioRoute: StudioRoute,
   CollectionSlugRoute: CollectionSlugRoute,
   CollectionIndexRoute: CollectionIndexRoute,
+  ApiCatalogRoute: ApiCatalogRoute,
+  ApiSettingsRoute: ApiSettingsRoute,
   ApiStrapiSplatRoute: ApiStrapiSplatRoute,
   ApiWpPostsRoute: ApiWpPostsRoute,
-  ApiCatalogIndexRoute: ApiCatalogIndexRoute,
-  ApiSettingsIndexRoute: ApiSettingsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
