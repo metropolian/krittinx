@@ -1,4 +1,5 @@
-import { DEFAULT_SETTINGS, SEED } from "./seed";
+import { SEED } from "./seed";
+import { DEFAULT_SETTINGS } from "./default-settings";
 import type { Catalog, Collection, Entry, MediaFile, SiteSettings } from "./types";
 
 export const CATALOG_KEY = "krittin-strapi-catalog-v1";

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DEFAULT_SETTINGS } from "./seed";
+import { DEFAULT_SETTINGS } from "./default-settings";
 import { loadSettings, saveSettings } from "./store";
 import type { SiteSettings } from "./types";
 

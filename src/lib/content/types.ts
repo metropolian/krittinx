@@ -49,3 +49,21 @@ export type Catalog = {
 export function isCollection(value: string): value is Collection {
   return value in COLLECTIONS;
 }
+
+/** Site-wide single settings (footer, contact, navbar brand text). */
+export type SocialLink = { label: string; url: string };
+
+export type SiteSettings = {
+  title: string;
+  subtitle: string;
+  email: string;
+  phone: string;
+  address: string;
+  line_id: string;
+  facebook_url: string;
+  company_th: string;
+  company_en: string;
+  name: string;
+  role: string;
+  socials: SocialLink[];
+};
