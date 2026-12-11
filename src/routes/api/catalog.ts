@@ -1,5 +1,5 @@
 /**
- * GET/PUT /api/catalog — content catalog
+ * GET/PUT /api/catalog — content catalog (database only, no client localStorage)
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { loadCatalogFromDb, saveCatalogToDb } from "@/lib/content/catalog.server";
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/catalog")({
             return json({ error: "Invalid catalog body" }, 400);
           }
           const meta = await saveCatalogToDb(body);
-          return json({ ok: true, ...meta, entryCount: body.entries.length });
+          return json({ ok: true, ...meta, catalog: body, entryCount: body.entries.length });
         } catch (err) {
           console.error("[api/catalog PUT]", err);
           return json(

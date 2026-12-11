@@ -1,46 +1,7 @@
-import { SEED } from "./seed";
-import { DEFAULT_SETTINGS } from "./default-settings";
-import type { Catalog, Collection, Entry, MediaFile, SiteSettings } from "./types";
-
-export const CATALOG_KEY = "krittin-strapi-catalog-v1";
-export const SETTINGS_KEY = "krittin-site-settings-v1";
-
-export function loadCatalog(): Catalog {
-  if (typeof localStorage === "undefined") return SEED;
-  try {
-    const raw = localStorage.getItem(CATALOG_KEY);
-    if (!raw) return SEED;
-    const parsed = JSON.parse(raw) as Catalog;
-    if (!Array.isArray(parsed.entries) || !Array.isArray(parsed.media)) return SEED;
-    return parsed;
-  } catch {
-    return SEED;
-  }
-}
-
-export function saveCatalog(catalog: Catalog) {
-  localStorage.setItem(CATALOG_KEY, JSON.stringify(catalog));
-}
-
-export function loadSettings(): SiteSettings {
-  if (typeof localStorage === "undefined") return DEFAULT_SETTINGS;
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw) as Partial<SiteSettings>;
-    return {
-      ...DEFAULT_SETTINGS,
-      ...parsed,
-      socials: Array.isArray(parsed.socials) ? parsed.socials : DEFAULT_SETTINGS.socials,
-    };
-  } catch {
-    return DEFAULT_SETTINGS;
-  }
-}
-
-export function saveSettings(settings: SiteSettings) {
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-}
+/**
+ * Catalog helpers (client-safe). No localStorage — persistence is via /api/*.
+ */
+import type { Catalog, Collection, Entry, MediaFile } from "./types";
 
 export function nextId(items: Array<{ id: number }>): number {
   return items.reduce((max, item) => Math.max(max, item.id), 0) + 1;
@@ -61,6 +22,7 @@ export function mediaOf(catalog: Catalog, id: number | null): MediaFile | null {
   return catalog.media.find((file) => file.id === id) ?? null;
 }
 
+/** Compress an image file to a JPEG data URL for media library uploads. */
 export async function fileToDataUrl(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file);
   const maxEdge = 1400;
@@ -70,9 +32,9 @@ export async function fileToDataUrl(file: File): Promise<string> {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("canvas");
-  context.drawImage(bitmap, 0, 0, width, height);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas not available");
+  ctx.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
   return canvas.toDataURL("image/jpeg", 0.82);
 }

@@ -1,5 +1,5 @@
 /**
- * GET/PUT /api/settings — site settings
+ * GET/PUT /api/settings — site settings (database only, no client localStorage)
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { loadSettingsFromDb, saveSettingsToDb } from "@/lib/content/catalog.server";
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/api/settings")({
             return json({ error: "Invalid settings body" }, 400);
           }
           const meta = await saveSettingsToDb(body);
-          return json({ ok: true, ...meta });
+          return json({ ok: true, ...meta, settings: body });
         } catch (err) {
           console.error("[api/settings PUT]", err);
           return json(

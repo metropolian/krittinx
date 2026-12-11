@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from "react";
-import { readLocalSettings, writeLocalSettings } from "./browser-store";
 import { DEFAULT_SETTINGS } from "./default-settings";
 import type { SiteSettings } from "./types";
 
@@ -7,15 +6,18 @@ function normalize(data: Partial<SiteSettings> | null | undefined): SiteSettings
   return {
     ...DEFAULT_SETTINGS,
     ...(data ?? {}),
-    socials: Array.isArray(data?.socials) ? data!.socials : DEFAULT_SETTINGS.socials,
+    socials: Array.isArray(data?.socials) ? data!.socials! : DEFAULT_SETTINGS.socials,
   };
 }
 
-/** Site settings: server + browser localStorage mirror. */
+type SaveResult = { backend: string; durable: boolean };
+
+/**
+ * Site settings — server API only (no localStorage).
+ * Values come from GET /api/settings and persist via PUT /api/settings.
+ */
 export function useSettings() {
-  const [settings, setSettings] = useState<SiteSettings>(() =>
-    normalize(readLocalSettings()?.settings),
-  );
+  const [settings, setSettings] = useState<SiteSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [lastBackend, setLastBackend] = useState<string | null>(null);
@@ -25,27 +27,10 @@ export function useSettings() {
       const res = await fetch("/api/settings", { cache: "no-store" });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = (await res.json()) as SiteSettings;
-      const remote = normalize(data);
-      const local = readLocalSettings()?.settings;
-      const filled = (s: SiteSettings) =>
-        [s.email, s.phone, s.address, s.line_id, s.facebook_url, s.subtitle].filter(Boolean).length;
-      const next =
-        local && filled(normalize(local)) > filled(remote) ? normalize(local) : remote;
-      setSettings(next);
-      writeLocalSettings(next);
-      if (local && filled(normalize(local)) > filled(remote)) {
-        void fetch("/api/settings", {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(normalize(local)),
-          cache: "no-store",
-        }).catch(() => undefined);
-      }
+      setSettings(normalize(data));
       setError(null);
     } catch (err) {
       console.warn("[useSettings] load failed", err);
-      const local = readLocalSettings()?.settings;
-      if (local) setSettings(normalize(local));
       setError(err instanceof Error ? err.message : "load failed");
     } finally {
       setLoading(false);
@@ -56,47 +41,54 @@ export function useSettings() {
     void refresh();
   }, [refresh]);
 
-  const save = useCallback(async (next: SiteSettings) => {
-    setSettings(next);
-    writeLocalSettings(next);
+  const save = useCallback(async (next: SiteSettings): Promise<SaveResult> => {
     const res = await fetch("/api/settings", {
       method: "PUT",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(next),
       cache: "no-store",
     });
-    if (!res.ok) {
-      let detail = "";
-      try {
-        const body = (await res.json()) as { detail?: string; error?: string };
-        detail = body.detail || body.error || "";
-      } catch {
-        /* ignore */
-      }
-      const msg = detail ? `Save failed (${res.status}): ${detail}` : `Save failed (${res.status})`;
-      setError(msg);
-      throw new Error(msg);
-    }
+    let body: {
+      ok?: boolean;
+      backend?: string;
+      durable?: boolean;
+      settings?: SiteSettings;
+      error?: string;
+      detail?: string;
+    } = {};
     try {
-      const body = (await res.json()) as { backend?: string; durable?: boolean };
-      setLastBackend(body.backend ?? null);
+      body = (await res.json()) as typeof body;
     } catch {
       /* ignore */
     }
+    if (!res.ok) {
+      const msg =
+        body.detail || body.error
+          ? `Save failed (${res.status}): ${body.detail || body.error}`
+          : `Save failed (${res.status})`;
+      setError(msg);
+      throw new Error(msg);
+    }
+    const confirmed = normalize(body.settings ?? next);
+    setSettings(confirmed);
+    const backend = body.backend ?? "unknown";
+    const durable = !!body.durable;
+    setLastBackend(backend);
     setError(null);
+    return { backend, durable };
   }, []);
 
   const patch = useCallback(
     async (partial: Partial<SiteSettings>) => {
       const next = { ...settings, ...partial };
-      await save(next);
+      return save(next);
     },
     [save, settings],
   );
 
   const reset = useCallback(async () => {
     const next = { ...DEFAULT_SETTINGS, socials: [...DEFAULT_SETTINGS.socials] };
-    await save(next);
+    return save(next);
   }, [save]);
 
   return {
