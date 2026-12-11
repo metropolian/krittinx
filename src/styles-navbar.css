@@ -109,22 +109,23 @@
 
 /* Footer shares the same navy surface as the navbar */
 .k-footer {
-  background: var(--k-deep);
-  color: #d5d5d5;
+  background: var(--k-deep) !important;
+  color: #d5d5d5 !important;
   margin-top: auto;
 }
 
 .k-footer h2 {
-  color: #fff;
-  border-bottom-color: rgba(255, 255, 255, 0.25);
+  color: #fff !important;
+  border-bottom-color: rgba(255, 255, 255, 0.25) !important;
 }
 
 .k-footer a {
-  color: #e8eef5;
+  color: #e8eef5 !important;
+  text-decoration: none;
 }
 
 .k-footer a:hover {
-  color: #f4c430;
+  color: #f4c430 !important;
 }
 
 .k-footer-logo {
@@ -134,12 +135,12 @@
 }
 
 .k-copy {
-  background: #00264d;
-  color: #c8d0da;
+  background: #00264d !important;
+  color: #c8d0da !important;
 }
 
 .k-copy a {
-  color: #fff;
+  color: #fff !important;
 }
 
 /* Breadcrumbs */
