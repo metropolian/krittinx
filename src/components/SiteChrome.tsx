@@ -1,13 +1,10 @@
 /**
  * SiteChrome — shared shell for every public page.
  *
- * Layout (top → bottom):
- *  1. Top utility bar (phone, email, content studio link)
- *  2. Brand block (logo + company names) — hidden on the homepage because the
- *     hero slider embeds the same brand there
- *  3. Main navigation
- *  4. Page content (`children`)
- *  5. Footer with contact and secondary links
+ * Layout:
+ *  1. Modern sticky top navbar (logo + links + studio)
+ *  2. Page content (`children`)
+ *  3. Footer
  *
  * `active` highlights the matching nav item (e.g. "home", "courses", "profile").
  */
@@ -16,7 +13,7 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { AUTHOR } from "@/lib/content/seed";
 
-/** Primary nav items shown in the centered Bootstrap navbar. */
+/** Primary nav items in the top navbar. */
 const NAV = [
   { id: "home", label: "Home", to: "/" as const },
   { id: "courses", label: "Courses", to: "/$collection" as const, params: { collection: "courses" } },
@@ -29,51 +26,23 @@ const NAV = [
 
 export function SiteChrome({ active, children }: { active: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
-  // Homepage places logo + title inside the hero slider, so skip the separate brand strip.
-  const showBrand = active !== "home";
 
   return (
     <div className="k-site">
-      {/* Thin utility bar: contact shortcuts + studio entry */}
-      <div className="k-topbar">
-        <div className="container d-flex flex-wrap justify-content-between align-items-center gap-2 py-2">
-          <div className="d-flex flex-wrap gap-3">
-            <a href={`tel:${AUTHOR.phone}`}>
-              <i className="bi bi-telephone" />
-              {AUTHOR.phone}
-            </a>
-            <a href={`mailto:${AUTHOR.email}`}>
-              <i className="bi bi-envelope" />
-              {AUTHOR.email}
-            </a>
-          </div>
-          <Link to="/studio" className="btn btn-light btn-sm">
-            จัดการเนื้อหา
-          </Link>
-        </div>
-      </div>
-
-      {/* Logo + bilingual company name — used on all pages except home */}
-      {showBrand ? (
-        <div className="k-brand container">
-          <Link to="/">
-            <img src="/media/logo.png" width={120} height={120} alt="Krittin" />
-          </Link>
-          <p>
-            {AUTHOR.companyTh}
-            <br />
-            {AUTHOR.companyEn}
-          </p>
-        </div>
-      ) : null}
-
-      {/* Responsive main navigation */}
-      <div className="k-nav">
+      {/* Sticky modern top navbar — replaces the old large k-brand block */}
+      <header className="k-navbar sticky-top">
         <div className="container">
-          <nav className="navbar navbar-expand-lg p-0">
-            <span className="navbar-brand d-lg-none fw-semibold">Krittin</span>
+          <nav className="navbar navbar-expand-lg k-navbar-inner py-2">
+            <Link to="/" className="k-navbar-brand" onClick={() => setOpen(false)}>
+              <img src="/media/logo.png" width={40} height={40} alt="Krittin" className="k-navbar-logo" />
+              <span className="k-navbar-title">
+                <span className="k-navbar-title-main">Krittin</span>
+                <span className="k-navbar-title-sub d-none d-md-inline">IOD Consulting</span>
+              </span>
+            </Link>
+
             <button
-              className="navbar-toggler"
+              className="navbar-toggler k-navbar-toggler"
               type="button"
               aria-expanded={open}
               aria-label="เมนู"
@@ -81,15 +50,16 @@ export function SiteChrome({ active, children }: { active: string; children: Rea
             >
               <span className="navbar-toggler-icon" />
             </button>
+
             <div className={`collapse navbar-collapse ${open ? "show" : ""}`}>
-              <ul className="navbar-nav nav-justified w-100">
+              <ul className="navbar-nav ms-lg-auto align-items-lg-center gap-lg-1">
                 {NAV.map((item) => (
                   <li className="nav-item" key={item.id}>
                     {"params" in item ? (
                       <Link
                         to={item.to}
                         params={item.params}
-                        className={`nav-link${active === item.id ? " active" : ""}`}
+                        className={`nav-link k-navbar-link${active === item.id ? " is-active" : ""}`}
                         onClick={() => setOpen(false)}
                       >
                         {item.label}
@@ -97,7 +67,7 @@ export function SiteChrome({ active, children }: { active: string; children: Rea
                     ) : (
                       <Link
                         to={item.to}
-                        className={`nav-link${active === item.id ? " active" : ""}`}
+                        className={`nav-link k-navbar-link${active === item.id ? " is-active" : ""}`}
                         onClick={() => setOpen(false)}
                       >
                         {item.label}
@@ -105,22 +75,29 @@ export function SiteChrome({ active, children }: { active: string; children: Rea
                     )}
                   </li>
                 ))}
+                <li className="nav-item ms-lg-2">
+                  <Link
+                    to="/studio"
+                    className="btn btn-k-cta btn-sm k-navbar-cta"
+                    onClick={() => setOpen(false)}
+                  >
+                    Studio
+                  </Link>
+                </li>
               </ul>
             </div>
           </nav>
         </div>
-      </div>
+      </header>
 
-      {/* Page-specific content */}
       {children}
 
-      {/* Site footer */}
       <footer className="k-footer pt-4">
         <div className="container">
           <div className="row g-4">
             <div className="col-md-4 text-center text-md-start">
-              <img src="/media/logo.png" width={100} height={100} alt="" />
-              <p className="mt-3 mb-0">
+              <img src="/media/logo.png" width={72} height={72} alt="" className="k-footer-logo" />
+              <p className="mt-2 mb-0 small">
                 {AUTHOR.companyTh}
                 <br />
                 {AUTHOR.companyEn}
