@@ -1,43 +1,67 @@
 /**
- * Server-side catalog + settings persistence (Postgres / PGLite via getSql).
- * Ensures tables exist, then seeds from SEED / DEFAULT_SETTINGS on first read.
+ * Server-side catalog + settings persistence.
+ *
+ * Order of backends:
+ *  1. Postgres (DATABASE_URL / Neon) or PGLite via getSql()
+ *  2. Process memory fallback if DB is unavailable (so Studio still works)
+ *
+ * Tables use TEXT payloads (not JSONB) for widest driver compatibility.
  */
 import { getSql } from "@/lib/db";
 import { DEFAULT_SETTINGS } from "./default-settings";
 import { SEED } from "./seed";
 import type { Catalog, SiteSettings } from "./types";
 
-let schemaReady: Promise<void> | null = null;
+type Store = {
+  catalog: Catalog | null;
+  settings: SiteSettings | null;
+};
 
-/** Create tables if migrations have not run yet (Neon without migrate, cold start). */
-export async function ensureContentSchema(): Promise<void> {
-  if (!schemaReady) {
-    schemaReady = (async () => {
-      const sql = await getSql();
-      await sql.query(`
-        CREATE TABLE IF NOT EXISTS content_catalog (
-          id INTEGER PRIMARY KEY CHECK (id = 1),
-          payload JSONB NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-      `);
-      await sql.query(`
-        CREATE TABLE IF NOT EXISTS site_settings (
-          id INTEGER PRIMARY KEY CHECK (id = 1),
-          payload JSONB NOT NULL,
-          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
-        )
-      `);
-    })().catch((err) => {
-      schemaReady = null;
-      throw err;
-    });
-  }
-  await schemaReady;
+const g = globalThis as typeof globalThis & { __krittinContentStore__?: Store };
+function mem(): Store {
+  g.__krittinContentStore__ ??= { catalog: null, settings: null };
+  return g.__krittinContentStore__;
 }
 
-function asObject<T>(value: unknown): T | null {
+let schemaReady: Promise<boolean> | null = null;
+let dbUsable: boolean | null = null;
+
+async function ensureSchema(): Promise<boolean> {
+  if (dbUsable === false) return false;
+  if (!schemaReady) {
+    schemaReady = (async () => {
+      try {
+        const sql = await getSql();
+        await sql.query(
+          `CREATE TABLE IF NOT EXISTS content_catalog (
+             id INTEGER PRIMARY KEY,
+             payload TEXT NOT NULL,
+             updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+           )`,
+        );
+        await sql.query(
+          `CREATE TABLE IF NOT EXISTS site_settings (
+             id INTEGER PRIMARY KEY,
+             payload TEXT NOT NULL,
+             updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+           )`,
+        );
+        dbUsable = true;
+        return true;
+      } catch (err) {
+        console.error("[catalog.server] DB schema failed, using memory store:", err);
+        dbUsable = false;
+        schemaReady = null;
+        return false;
+      }
+    })();
+  }
+  return schemaReady;
+}
+
+function parseJson<T>(value: unknown): T | null {
   if (value == null) return null;
+  if (typeof value === "object") return value as T;
   if (typeof value === "string") {
     try {
       return JSON.parse(value) as T;
@@ -45,70 +69,113 @@ function asObject<T>(value: unknown): T | null {
       return null;
     }
   }
-  if (typeof value === "object") return value as T;
   return null;
 }
 
 export async function loadCatalogFromDb(): Promise<Catalog> {
-  await ensureContentSchema();
-  const sql = await getSql();
-  const rows = await sql.query<{ payload: unknown }>(
-    "SELECT payload FROM content_catalog WHERE id = 1",
-  );
-  if (!rows.length) {
-    await saveCatalogToDb(SEED);
-    return structuredClone(SEED);
+  const ok = await ensureSchema();
+  if (!ok) {
+    if (!mem().catalog) mem().catalog = structuredClone(SEED);
+    return structuredClone(mem().catalog!);
   }
-  const parsed = asObject<Catalog>(rows[0]!.payload);
-  if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.media)) {
-    await saveCatalogToDb(SEED);
-    return structuredClone(SEED);
+
+  try {
+    const sql = await getSql();
+    const rows = await sql.query<{ payload: unknown }>(
+      "SELECT payload FROM content_catalog WHERE id = 1",
+    );
+    if (!rows.length) {
+      await saveCatalogToDb(SEED);
+      return structuredClone(SEED);
+    }
+    const parsed = parseJson<Catalog>(rows[0]!.payload);
+    if (!parsed || !Array.isArray(parsed.entries) || !Array.isArray(parsed.media)) {
+      await saveCatalogToDb(SEED);
+      return structuredClone(SEED);
+    }
+    mem().catalog = parsed;
+    return parsed;
+  } catch (err) {
+    console.error("[catalog.server] loadCatalog failed:", err);
+    if (!mem().catalog) mem().catalog = structuredClone(SEED);
+    return structuredClone(mem().catalog!);
   }
-  return parsed;
 }
 
 export async function saveCatalogToDb(catalog: Catalog): Promise<void> {
-  await ensureContentSchema();
-  const sql = await getSql();
-  const payload = JSON.stringify(catalog);
-  await sql.query(
-    `INSERT INTO content_catalog (id, payload, updated_at)
-     VALUES (1, $1::text::jsonb, now())
-     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-    [payload],
-  );
+  mem().catalog = catalog;
+  const ok = await ensureSchema();
+  if (!ok) return;
+
+  try {
+    const sql = await getSql();
+    const payload = JSON.stringify(catalog);
+    await sql.query(
+      `INSERT INTO content_catalog (id, payload, updated_at)
+       VALUES (1, $1, now())
+       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+      [payload],
+    );
+  } catch (err) {
+    console.error("[catalog.server] saveCatalog DB write failed (kept in memory):", err);
+    dbUsable = false;
+  }
 }
 
 export async function loadSettingsFromDb(): Promise<SiteSettings> {
-  await ensureContentSchema();
-  const sql = await getSql();
-  const rows = await sql.query<{ payload: unknown }>(
-    "SELECT payload FROM site_settings WHERE id = 1",
-  );
-  if (!rows.length) {
-    await saveSettingsToDb(DEFAULT_SETTINGS);
-    return { ...DEFAULT_SETTINGS, socials: [...DEFAULT_SETTINGS.socials] };
-  }
-  const parsed = asObject<Partial<SiteSettings>>(rows[0]!.payload);
-  if (!parsed) {
-    await saveSettingsToDb(DEFAULT_SETTINGS);
-    return { ...DEFAULT_SETTINGS, socials: [...DEFAULT_SETTINGS.socials] };
-  }
-  return {
-    ...DEFAULT_SETTINGS,
-    ...parsed,
-    socials: Array.isArray(parsed.socials) ? parsed.socials : DEFAULT_SETTINGS.socials,
+  const ok = await ensureSchema();
+  const fallback = (): SiteSettings => {
+    if (!mem().settings) {
+      mem().settings = { ...DEFAULT_SETTINGS, socials: [...DEFAULT_SETTINGS.socials] };
+    }
+    return { ...mem().settings!, socials: [...(mem().settings!.socials ?? [])] };
   };
+
+  if (!ok) return fallback();
+
+  try {
+    const sql = await getSql();
+    const rows = await sql.query<{ payload: unknown }>(
+      "SELECT payload FROM site_settings WHERE id = 1",
+    );
+    if (!rows.length) {
+      await saveSettingsToDb(DEFAULT_SETTINGS);
+      return fallback();
+    }
+    const parsed = parseJson<Partial<SiteSettings>>(rows[0]!.payload);
+    if (!parsed) {
+      await saveSettingsToDb(DEFAULT_SETTINGS);
+      return fallback();
+    }
+    const next = {
+      ...DEFAULT_SETTINGS,
+      ...parsed,
+      socials: Array.isArray(parsed.socials) ? parsed.socials : DEFAULT_SETTINGS.socials,
+    };
+    mem().settings = next;
+    return next;
+  } catch (err) {
+    console.error("[catalog.server] loadSettings failed:", err);
+    return fallback();
+  }
 }
 
 export async function saveSettingsToDb(settings: SiteSettings): Promise<void> {
-  await ensureContentSchema();
-  const sql = await getSql();
-  const payload = JSON.stringify(settings);
-  await sql.query(
-    `INSERT INTO site_settings (id, payload, updated_at)
-     VALUES (1, $1::text::jsonb, now())
-     ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
-    [payload],
-  );
+  mem().settings = settings;
+  const ok = await ensureSchema();
+  if (!ok) return;
+
+  try {
+    const sql = await getSql();
+    const payload = JSON.stringify(settings);
+    await sql.query(
+      `INSERT INTO site_settings (id, payload, updated_at)
+       VALUES (1, $1, now())
+       ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
+      [payload],
+    );
+  } catch (err) {
+    console.error("[catalog.server] saveSettings DB write failed (kept in memory):", err);
+    dbUsable = false;
+  }
 }
