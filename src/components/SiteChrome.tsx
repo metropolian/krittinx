@@ -2,9 +2,12 @@
  * SiteChrome — shared shell for every public page.
  *
  * Layout:
- *  1. Sticky top navbar (navy, matches footer) with clickable category menus
+ *  1. Sticky top navbar (navy, matches footer) with always-visible category menus
  *  2. Page content (`children`)
  *  3. Footer driven by site Settings
+ *
+ * Note: we avoid Bootstrap's `.collapse` class because Tailwind also defines
+ * `.collapse { visibility: collapse }` and it hides the menu.
  */
 import type { ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
@@ -30,63 +33,68 @@ export function SiteChrome({ active, children }: { active: string; children: Rea
   return (
     <div className="k-site">
       <header className="k-navbar sticky-top">
-        <div className="container">
-          <nav className="navbar navbar-expand-lg k-navbar-inner py-2">
-            <Link to="/" className="k-navbar-brand" onClick={() => setOpen(false)}>
-              <img src="/media/logo.png" width={40} height={40} alt={settings.title} className="k-navbar-logo" />
-              <span className="k-navbar-title">
-                <span className="k-navbar-title-main">{settings.title || "Krittin"}</span>
-                <span className="k-navbar-title-sub d-none d-md-inline">
-                  {settings.subtitle || "IOD Consulting"}
-                </span>
+        <div className="container k-navbar-bar">
+          <Link to="/" className="k-navbar-brand" onClick={() => setOpen(false)}>
+            <img src="/media/logo.png" width={40} height={40} alt={settings.title} className="k-navbar-logo" />
+            <span className="k-navbar-title">
+              <span className="k-navbar-title-main">{settings.title || "Krittin"}</span>
+              <span className="k-navbar-title-sub d-none d-md-inline">
+                {settings.subtitle || "IOD Consulting"}
               </span>
-            </Link>
+            </span>
+          </Link>
 
-            <button
-              className="navbar-toggler k-navbar-toggler"
-              type="button"
-              aria-expanded={open}
-              aria-label="เมนู"
-              onClick={() => setOpen((value) => !value)}
-            >
-              <span className="navbar-toggler-icon" />
-            </button>
+          <button
+            className="k-navbar-burger"
+            type="button"
+            aria-expanded={open}
+            aria-controls="k-main-menu"
+            aria-label="เมนู"
+            onClick={() => setOpen((value) => !value)}
+          >
+            <span />
+            <span />
+            <span />
+          </button>
 
-            <div className={`collapse navbar-collapse ${open ? "show" : ""}`}>
-              <ul className="navbar-nav ms-lg-auto align-items-lg-center gap-lg-1">
-                {NAV.map((item) => (
-                  <li className="nav-item" key={item.id}>
-                    {"params" in item ? (
-                      <Link
-                        to={item.to}
-                        params={item.params}
-                        className={`nav-link k-navbar-link${active === item.id ? " is-active" : ""}`}
-                        onClick={() => setOpen(false)}
-                      >
-                        {item.label}
-                      </Link>
-                    ) : (
-                      <Link
-                        to={item.to}
-                        className={`nav-link k-navbar-link${active === item.id ? " is-active" : ""}`}
-                        onClick={() => setOpen(false)}
-                      >
-                        {item.label}
-                      </Link>
-                    )}
-                  </li>
-                ))}
-                <li className="nav-item ms-lg-2">
-                  <Link
-                    to="/studio"
-                    className={`btn btn-sm k-navbar-cta${active === "studio" ? " is-active" : ""}`}
-                    onClick={() => setOpen(false)}
-                  >
-                    Studio
-                  </Link>
+          <nav
+            id="k-main-menu"
+            className={`k-navbar-menu${open ? " is-open" : ""}`}
+            aria-label="เมนูหลัก"
+          >
+            <ul className="k-navbar-list">
+              {NAV.map((item) => (
+                <li key={item.id}>
+                  {"params" in item ? (
+                    <Link
+                      to={item.to}
+                      params={item.params}
+                      className={`k-navbar-link${active === item.id ? " is-active" : ""}`}
+                      onClick={() => setOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <Link
+                      to={item.to}
+                      className={`k-navbar-link${active === item.id ? " is-active" : ""}`}
+                      onClick={() => setOpen(false)}
+                    >
+                      {item.label}
+                    </Link>
+                  )}
                 </li>
-              </ul>
-            </div>
+              ))}
+              <li>
+                <Link
+                  to="/studio"
+                  className={`k-navbar-link k-navbar-studio${active === "studio" ? " is-active" : ""}`}
+                  onClick={() => setOpen(false)}
+                >
+                  Studio
+                </Link>
+              </li>
+            </ul>
           </nav>
         </div>
       </header>
