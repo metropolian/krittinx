@@ -1,6 +1,6 @@
 /**
- * Strapi-compatible Content Manager (local studio).
- * Modes: Content editor | Settings (site-wide single fields).
+ * Strapi-compatible Content Manager.
+ * Modes: Content editor | Settings — both persist to the server database.
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
@@ -20,7 +20,8 @@ type PickerMode = "featured" | "insert" | null;
 type StudioTab = "content" | "settings";
 
 function StudioPage() {
-  const { catalog, replace, reset } = useCatalog();
+  const { catalog, replace, reset, error: catalogError } = useCatalog();
+  const [saveNote, setSaveNote] = useState<string | null>(null);
   const { settings, save: saveSettings, reset: resetSettings } = useSettings();
   const [tab, setTab] = useState<StudioTab>("content");
   const [collection, setCollection] = useState<Collection>("articles");
@@ -35,13 +36,19 @@ function StudioPage() {
   const current = catalog.entries.find((entry) => entry.id === selectedId) ?? null;
   const form = draftSettings ?? settings;
 
-  function commit(nextEntries: Entry[], nextMedia = catalog.media) {
-    replace({ entries: nextEntries, media: nextMedia });
+  async function commit(nextEntries: Entry[], nextMedia = catalog.media) {
+    try {
+      await replace({ entries: nextEntries, media: nextMedia });
+      setSaveNote("บันทึกลงฐานข้อมูลแล้ว");
+      window.setTimeout(() => setSaveNote(null), 2500);
+    } catch {
+      setSaveNote("บันทึกไม่สำเร็จ — ลองอีกครั้ง");
+    }
   }
 
   function update(patch: Partial<Entry>) {
     if (!current) return;
-    commit(catalog.entries.map((entry) => (entry.id === current.id ? { ...entry, ...patch } : entry)));
+    void commit(catalog.entries.map((entry) => (entry.id === current.id ? { ...entry, ...patch } : entry)));
   }
 
   function createEntry() {
@@ -59,13 +66,13 @@ function StudioPage() {
       author: settings.name || AUTHOR.name,
       publishedAt: new Date().toISOString(),
     };
-    commit([created, ...catalog.entries]);
+    void commit([created, ...catalog.entries]);
     setSelectedId(id);
   }
 
   function removeEntry() {
     if (!current) return;
-    commit(catalog.entries.filter((entry) => entry.id !== current.id));
+    void commit(catalog.entries.filter((entry) => entry.id !== current.id));
     setSelectedId(null);
   }
 
@@ -84,7 +91,7 @@ function StudioPage() {
       width: 0,
       height: 0,
     };
-    commit(catalog.entries, [added, ...catalog.media]);
+    void commit(catalog.entries, [added, ...catalog.media]);
   }
 
   function chooseMedia(file: MediaFile) {
@@ -127,7 +134,7 @@ function StudioPage() {
               <i className="bi bi-pencil-square" /> Editor mode
             </span>
             <p className="mt-2">
-              คุณกำลังอยู่ในโหมด Content Manager — แก้ไข Content หรือ Settings แล้วบันทึก (เก็บในเบราว์เซอร์นี้)
+              คุณกำลังอยู่ในโหมด Content Manager — การบันทึกเขียนลงฐานข้อมูลจริง (Postgres / PGLite) ไม่ใช่แค่ localStorage
             </p>
           </div>
           <div className="d-flex gap-2 flex-wrap">
@@ -147,18 +154,24 @@ function StudioPage() {
           </div>
         </div>
 
+        {(saveNote || catalogError) ? (
+          <div className={`alert ${catalogError && !saveNote ? "alert-warning" : "alert-success"} py-2`} role="status">
+            {saveNote || `โหลดคลัง: ${catalogError}`}
+          </div>
+        ) : null}
+
         <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
           <div>
             <h1 className="h3 mb-1">Strapi Content Manager</h1>
             <p className="mb-0 text-secondary">
               {tab === "content"
-                ? "featuredImage คนละช่องกับรูปใน content"
-                : "ตั้งค่าฟิลด์คงที่ของเว็บ (email, tel, address, socials) สำหรับ navbar / footer / contact"}
+                ? "featuredImage คนละช่องกับรูปใน content — บันทึกผ่าน /api/catalog ลง DB"
+                : "ตั้งค่าฟิลด์คงที่ — บันทึกผ่าน /api/settings ลง DB"}
             </p>
           </div>
           <div className="d-flex gap-2">
             {tab === "content" ? (
-              <button className="btn btn-outline-danger btn-sm" type="button" onClick={reset}>
+              <button className="btn btn-outline-danger btn-sm" type="button" onClick={() => void reset()}>
                 คืนคลังต้นฉบับ
               </button>
             ) : (
@@ -166,7 +179,7 @@ function StudioPage() {
                 className="btn btn-outline-danger btn-sm"
                 type="button"
                 onClick={() => {
-                  resetSettings();
+                  void resetSettings();
                   setDraftSettings(null);
                 }}
               >
@@ -180,9 +193,15 @@ function StudioPage() {
           <SettingsPanel
             form={form}
             patch={(partial) => setDraftSettings({ ...form, ...partial })}
-            onSave={() => {
-              saveSettings(form);
-              setDraftSettings(null);
+            onSave={async () => {
+              try {
+                await saveSettings(form);
+                setDraftSettings(null);
+                setSaveNote("Settings บันทึกลงฐานข้อมูลแล้ว");
+                window.setTimeout(() => setSaveNote(null), 2500);
+              } catch {
+                setSaveNote("บันทึก Settings ไม่สำเร็จ");
+              }
             }}
             dirty={draftSettings != null}
           />
