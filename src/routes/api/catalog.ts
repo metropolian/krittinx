@@ -1,5 +1,5 @@
 /**
- * GET/PUT /api/catalog — durable content catalog (DB with memory fallback)
+ * GET/PUT /api/catalog — content catalog
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { loadCatalogFromDb, saveCatalogToDb } from "@/lib/content/catalog.server";
@@ -9,12 +9,13 @@ const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, PUT, OPTIONS",
   "access-control-allow-headers": "content-type",
+  "cache-control": "no-store",
 };
 
 function json(data: unknown, status = 200) {
   return Response.json(data, {
     status,
-    headers: { ...cors, "content-type": "application/json", "cache-control": "no-store" },
+    headers: { ...cors, "content-type": "application/json" },
   });
 }
 
@@ -42,8 +43,8 @@ export const Route = createFileRoute("/api/catalog")({
           if (!body || !Array.isArray(body.entries) || !Array.isArray(body.media)) {
             return json({ error: "Invalid catalog body" }, 400);
           }
-          await saveCatalogToDb(body);
-          return json({ ok: true });
+          const meta = await saveCatalogToDb(body);
+          return json({ ok: true, ...meta, entryCount: body.entries.length });
         } catch (err) {
           console.error("[api/catalog PUT]", err);
           return json(

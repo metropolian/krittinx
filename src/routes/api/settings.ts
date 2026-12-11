@@ -1,5 +1,5 @@
 /**
- * GET/PUT /api/settings — site-wide single settings (DB with memory fallback)
+ * GET/PUT /api/settings — site settings
  */
 import { createFileRoute } from "@tanstack/react-router";
 import { loadSettingsFromDb, saveSettingsToDb } from "@/lib/content/catalog.server";
@@ -9,12 +9,13 @@ const cors = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, PUT, OPTIONS",
   "access-control-allow-headers": "content-type",
+  "cache-control": "no-store",
 };
 
 function json(data: unknown, status = 200) {
   return Response.json(data, {
     status,
-    headers: { ...cors, "content-type": "application/json", "cache-control": "no-store" },
+    headers: { ...cors, "content-type": "application/json" },
   });
 }
 
@@ -42,8 +43,8 @@ export const Route = createFileRoute("/api/settings")({
           if (!body || typeof body !== "object") {
             return json({ error: "Invalid settings body" }, 400);
           }
-          await saveSettingsToDb(body);
-          return json({ ok: true });
+          const meta = await saveSettingsToDb(body);
+          return json({ ok: true, ...meta });
         } catch (err) {
           console.error("[api/settings PUT]", err);
           return json(
