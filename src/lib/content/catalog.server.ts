@@ -1,16 +1,23 @@
 /**
  * Server-side catalog + settings persistence.
  *
- * Order of backends:
- *  1. Postgres (DATABASE_URL / Neon) or PGLite via getSql()
- *  2. Process memory fallback if DB is unavailable (so Studio still works)
+ * Backends (in order):
+ *  1. Postgres when DATABASE_URL is set (durable across deploys)
+ *  2. PGLite in-process (dev / same isolate only)
+ *  3. Process memory fallback
  *
- * Tables use TEXT payloads (not JSONB) for widest driver compatibility.
+ * Always update memory first so same-isolate GET after PUT sees the write.
+ * API handlers should return { backend, durable } so the client can be honest.
  */
-import { getSql } from "@/lib/db";
+import { dbSource, getSql } from "@/lib/db";
 import { DEFAULT_SETTINGS } from "./default-settings";
 import { SEED } from "./seed";
 import type { Catalog, SiteSettings } from "./types";
+
+export type PersistMeta = {
+  backend: "neon" | "pglite" | "memory";
+  durable: boolean;
+};
 
 type Store = {
   catalog: Catalog | null;
@@ -25,6 +32,16 @@ function mem(): Store {
 
 let schemaReady: Promise<boolean> | null = null;
 let dbUsable: boolean | null = null;
+
+function currentMeta(): PersistMeta {
+  if (dbUsable === true) {
+    return {
+      backend: dbSource === "neon" ? "neon" : "pglite",
+      durable: dbSource === "neon",
+    };
+  }
+  return { backend: "memory", durable: false };
+}
 
 async function ensureSchema(): Promise<boolean> {
   if (dbUsable === false) return false;
@@ -73,9 +90,13 @@ function parseJson<T>(value: unknown): T | null {
 }
 
 export async function loadCatalogFromDb(): Promise<Catalog> {
+  if (mem().catalog) {
+    return structuredClone(mem().catalog!);
+  }
+
   const ok = await ensureSchema();
   if (!ok) {
-    if (!mem().catalog) mem().catalog = structuredClone(SEED);
+    mem().catalog = structuredClone(SEED);
     return structuredClone(mem().catalog!);
   }
 
@@ -102,10 +123,10 @@ export async function loadCatalogFromDb(): Promise<Catalog> {
   }
 }
 
-export async function saveCatalogToDb(catalog: Catalog): Promise<void> {
+export async function saveCatalogToDb(catalog: Catalog): Promise<PersistMeta> {
   mem().catalog = catalog;
   const ok = await ensureSchema();
-  if (!ok) return;
+  if (!ok) return currentMeta();
 
   try {
     const sql = await getSql();
@@ -116,13 +137,22 @@ export async function saveCatalogToDb(catalog: Catalog): Promise<void> {
        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
       [payload],
     );
+    return currentMeta();
   } catch (err) {
     console.error("[catalog.server] saveCatalog DB write failed (kept in memory):", err);
     dbUsable = false;
+    return currentMeta();
   }
 }
 
 export async function loadSettingsFromDb(): Promise<SiteSettings> {
+  if (mem().settings) {
+    return {
+      ...mem().settings!,
+      socials: [...(mem().settings!.socials ?? [])],
+    };
+  }
+
   const ok = await ensureSchema();
   const fallback = (): SiteSettings => {
     if (!mem().settings) {
@@ -160,10 +190,10 @@ export async function loadSettingsFromDb(): Promise<SiteSettings> {
   }
 }
 
-export async function saveSettingsToDb(settings: SiteSettings): Promise<void> {
+export async function saveSettingsToDb(settings: SiteSettings): Promise<PersistMeta> {
   mem().settings = settings;
   const ok = await ensureSchema();
-  if (!ok) return;
+  if (!ok) return currentMeta();
 
   try {
     const sql = await getSql();
@@ -174,8 +204,10 @@ export async function saveSettingsToDb(settings: SiteSettings): Promise<void> {
        ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload, updated_at = now()`,
       [payload],
     );
+    return currentMeta();
   } catch (err) {
     console.error("[catalog.server] saveSettings DB write failed (kept in memory):", err);
     dbUsable = false;
+    return currentMeta();
   }
 }
