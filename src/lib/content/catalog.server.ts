@@ -1,11 +1,11 @@
 /**
  * Server-side catalog + settings persistence (no client localStorage).
  *
- * - DATABASE_URL set  → Neon/Postgres (durable across deploys)
- * - otherwise         → PGLite in-process (same isolate only)
+ * - POSTGRES_URL / DATABASE_URL set → Supabase/Postgres (durable across deploys)
+ * - otherwise                       → PGLite in-process (same isolate only)
  *
  * Memory holds the last write for this process so GET after PUT in the same
- * isolate returns the saved value. Cross-isolate durability needs DATABASE_URL.
+ * isolate returns the saved value. Cross-isolate durability needs POSTGRES_URL (Supabase).
  */
 import { dbSource, getSql } from "@/lib/db";
 import { DEFAULT_SETTINGS } from "./default-settings";
@@ -13,7 +13,7 @@ import { SEED } from "./seed";
 import type { Catalog, SiteSettings } from "./types";
 
 export type PersistMeta = {
-  backend: "neon" | "pglite" | "memory";
+  backend: "postgres" | "pglite" | "memory";
   durable: boolean;
 };
 
@@ -34,8 +34,8 @@ let dbUsable: boolean | null = null;
 function currentMeta(): PersistMeta {
   if (dbUsable === true) {
     return {
-      backend: dbSource === "neon" ? "neon" : "pglite",
-      durable: dbSource === "neon",
+      backend: dbSource === "postgres" ? "postgres" : "pglite",
+      durable: dbSource === "postgres",
     };
   }
   return { backend: "memory", durable: false };
